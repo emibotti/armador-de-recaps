@@ -1,9 +1,9 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Armador de recaps</title><link rel="stylesheet" href="estilo.css"></head><body>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Armador de recaps</title><link rel="stylesheet" href="estilo.css?v=2"></head><body>
 <header><input id="tit" aria-label="Nombre del video" maxlength="60" spellcheck="false"><nav><button id="t1" aria-pressed="true">Elegir</button><button id="t2" aria-pressed="false">Editar</button></nav><span id="n" role="status"></span><button id="x" class="p" disabled>Exportar video</button></header>
 <p id="aviso" role="alert" hidden></p>
 <main id="elegir">
 <div id="drop"><h1>Armá tu recap</h1><p>Elegí tus fotos, videos y una canción. Todo queda en este navegador: no se sube nada.</p><div class="bs"><button id="ab" class="p">Agregar fotos y videos</button><button id="ac" class="o">Elegir canción</button></div><p id="pr" role="status" hidden></p></div>
-<div id="hg" hidden><p>Tocá una foto o un video para sacarlo del video o volver a ponerlo.</p><button id="of" class="o">Ordenar por fecha</button><button id="bo" class="o">Empezar de cero</button></div>
+<div id="hg" hidden><p><b id="ne"></b> Todo lo que agregás entra al video. Tocá lo que quieras dejar afuera.</p><button id="of" class="o">Ordenar por fecha</button><button id="bo" class="o">Empezar de cero</button></div>
 <section id="gal"></section></main>
 <main id="editar" hidden>
 <div><canvas id="st" width="540" height="960"></canvas><div id="ctl"><button id="pl" class="p">Reproducir</button><span id="ti"></span></div></div>
@@ -28,4 +28,4 @@
 <div id="d3" hidden><video id="vf" controls playsinline></video><p id="pf"></p><div class="bs"><a id="bj" class="p">Descargar video</a><button id="sh" class="o" hidden>Compartir</button><button id="xl" class="o">Cerrar</button></div></div>
 <div id="d4" hidden><p id="pe" role="alert"></p><div class="bs"><button id="xr" class="p">Probar de nuevo</button><button id="xk" class="o">Cerrar</button></div></div></dialog>
 <input type="file" id="fm" accept="image/*,video/*,.heic,.heif,.mov,.mkv" multiple hidden><input type="file" id="fl" accept="audio/*,.mp3,.m4a,.wav,video/mp4" hidden>
-<script src="lib/mediabunny.js"></script><script src="motor.js"></script><script src="ritmo.js"></script><script src="app.js"></script></body></html>
+<script src="lib/mediabunny.js"></script><script src="motor.js?v=2"></script><script src="ritmo.js?v=2"></script><script src="app.js?v=2"></script></body></html>
