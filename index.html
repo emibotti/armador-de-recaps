@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Armador de recaps</title><link rel="stylesheet" href="estilo.css"></head><body>
+<header><input id="tit" aria-label="Nombre del video" maxlength="60" spellcheck="false"><nav><button id="t1" aria-pressed="true">Elegir</button><button id="t2" aria-pressed="false">Editar</button></nav><span id="n" role="status"></span><button id="x" class="p" disabled>Exportar video</button></header>
+<p id="aviso" role="alert" hidden></p>
+<main id="elegir">
+<div id="drop"><h1>Armá tu recap</h1><p>Elegí tus fotos, videos y una canción. Todo queda en este navegador: no se sube nada.</p><div class="bs"><button id="ab" class="p">Agregar fotos y videos</button><button id="ac" class="o">Elegir canción</button></div><p id="pr" role="status" hidden></p></div>
+<div id="hg" hidden><p>Tocá una foto o un video para sacarlo del video o volver a ponerlo.</p><button id="of" class="o">Ordenar por fecha</button><button id="bo" class="o">Empezar de cero</button></div>
+<section id="gal"></section></main>
+<main id="editar" hidden>
+<div><canvas id="st" width="540" height="960"></canvas><div id="ctl"><button id="pl" class="p">Reproducir</button><span id="ti"></span></div></div>
+<div id="pn"><h2 id="nm"></h2>
+<label>Duración <output id="od"></output><input type="range" id="d" min="0.3" max="15" step="0.1"></label>
+<label id="ls">Empieza en <output id="os"></output><input type="range" id="s" min="0" step="0.1"></label>
+<label id="lv">Sonido de este video <output id="ov"></output><input type="range" id="v" min="0" max="100" step="5"></label>
+<label>Texto chico<input type="text" id="k" placeholder="Sin texto"></label>
+<label>Texto grande<textarea id="t" placeholder="Sin texto"></textarea></label>
+<div class="r"><label>Lugar del texto<select id="po"><option value="bajo">Abajo</option><option value="medio">Al medio</option><option value="alto">Arriba</option></select></label><label>Encuadre<select id="fi"><option value="auto">Automático</option><option value="llenar">Llenar pantalla</option><option value="entera">Mostrar entera</option></select></label></div>
+<label id="lc">Qué parte se ve<input type="range" id="cx" min="0" max="100" step="1"></label>
+<div class="r"><button id="iz">Mover antes</button><button id="de">Mover después</button><button id="sa">Sacar</button></div></div>
+<div id="tl"><div id="tr"></div></div>
+<div id="mu"><button id="mf" class="o">Elegir canción</button><span id="mm" role="status">Podés usar un archivo MP3, M4A o WAV.</span>
+<div id="mc" hidden><button id="in" class="p">Cortes según la canción</button><button id="un" class="o" hidden>Deshacer ajuste</button><span id="er"></span>
+<label>La canción arranca en <input type="range" id="mo" min="0" step="0.1"><output id="oo"></output></label><label id="lb">Volumen de la canción cuando suena un video <input type="range" id="mb" min="0" max="100" step="5"><output id="ob"></output></label>
+<details><summary>Más opciones de canción</summary><div><button id="aj" class="o">Sincronizar sin acortar videos</button><button id="de0" class="o">Desde el comienzo</button><button id="de1" class="o">Terminar con el final de la canción</button><label>Pulsos por minuto <input type="number" id="bp" min="40" max="240" step="0.1"></label><button id="mh" class="o">Mitad</button><button id="md" class="o">Doble</button><button id="mx" class="o">Sacar canción</button></div></details></div></div>
+</main>
+<dialog id="dx" aria-labelledby="dt"><h2 id="dt">Exportar video</h2>
+<div id="d1"><label><input type="radio" name="q" value="alta" checked> <b>Alta calidad</b> <small id="qa"></small></label><label><input type="radio" name="q" value="liviana"> <b>Liviana</b> <small id="ql"></small></label><p>Mientras se exporta, dejá esta pestaña abierta y a la vista.</p><div class="bs"><button id="xe" class="p">Exportar</button><button id="xc" class="o">Cancelar</button></div></div>
+<div id="d2" hidden><progress id="pg" max="1" value="0" aria-label="Avance"></progress><p id="pt" role="status"></p><div class="bs"><button id="xx" class="o">Cancelar</button></div></div>
+<div id="d3" hidden><video id="vf" controls playsinline></video><p id="pf"></p><div class="bs"><a id="bj" class="p">Descargar video</a><button id="sh" class="o" hidden>Compartir</button><button id="xl" class="o">Cerrar</button></div></div>
+<div id="d4" hidden><p id="pe" role="alert"></p><div class="bs"><button id="xr" class="p">Probar de nuevo</button><button id="xk" class="o">Cerrar</button></div></div></dialog>
+<input type="file" id="fm" accept="image/*,video/*,.heic,.heif,.mov,.mkv" multiple hidden><input type="file" id="fl" accept="audio/*,.mp3,.m4a,.wav,video/mp4" hidden>
+<script src="lib/mediabunny.js"></script><script src="motor.js"></script><script src="ritmo.js"></script><script src="app.js"></script></body></html>
