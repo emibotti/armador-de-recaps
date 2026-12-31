@@ -91,6 +91,17 @@ async function programar(ctx,destino,piezas,cancion,desde,total,T0=0,cuando=()=>
     s.buffer=cancion.buf;s.connect(g).connect(destino);curva(g,cur);if(T0<fin){s.start(en(T0),desde+T0,fin-T0);fs.push(s)}}
   piezas.forEach((p,i)=>{if(!bufs[i])return;const s=ctx.createBufferSource(),g=ctx.createGain(),v=p.vol/100,e=p.at+p.dur,f=Math.min(.12,p.dur/3);s.buffer=bufs[i];s.connect(g).connect(destino);curva(g,[[p.at,0],[p.at+f,v],[e-f,v],[e,0]]);s.start(en(Math.max(T0,p.at)),Math.max(0,T0-p.at));fs.push(s)});return{fs,z}}
 
+// canción: primero el lector del navegador; si no puede, se lee pista por pista. El error dice el motivo cuando se conoce.
+async function decodificarCancion(file){const pasar=async()=>new OfflineAudioContext(2,1,48000).decodeAudioData(await file.arrayBuffer());
+  try{return await pasar()}catch(e){console.warn('decodeAudioData',e)}
+  const input=new MB.Input({source:new MB.BlobSource(file),formats:MB.ALL_FORMATS});let ids=[];
+  try{const ps=await input.getAudioTracks();for(const a of ps){ids.push(String(await a.getInternalCodecId()));if(!await a.canDecode())continue;
+      const bs=[];let fin=0;const t0=await a.getFirstTimestamp();for await(const b of new MB.AudioBufferSink(a).buffers()){bs.push(b);fin=Math.max(fin,b.timestamp-t0+b.duration)}if(!bs.length)continue;
+      const sr=bs[0].buffer.sampleRate,ch=Math.min(2,bs[0].buffer.numberOfChannels),r=new AudioBuffer({length:Math.ceil(fin*sr),numberOfChannels:ch,sampleRate:sr});
+      for(const b of bs){const o=Math.round((b.timestamp-t0)*sr);for(let c=0;c<ch;c++)r.getChannelData(c).set(b.buffer.getChannelData(c).subarray(0,r.length-o),o)}return r}}
+  catch(e){console.warn('pistas',e)}finally{input.dispose()}
+  throw new Error(ids.some(i=>/drms|enca/.test(i))?'está protegida contra copia (pasa con las de Apple Music o compradas)':ids.some(i=>/alac/.test(i))?'está en formato Apple Lossless y este navegador no lo lee':'')}
+
 // ---------- exportar
 const CALIDADES={alta:{w:1080,h:1920,bitrate:16e6},liviana:{w:720,h:1280,bitrate:5e6}};
 async function destinoVideo(){ // el video se va escribiendo en el disco del navegador, así uno largo no llena la memoria

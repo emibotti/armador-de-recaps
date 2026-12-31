@@ -4,6 +4,8 @@ const save=()=>{try{localStorage[KE]=JSON.stringify(E)}catch{}};
 // D: lo que se sabe de cada archivo. ARCH: los archivos. Las dos cosas se guardan en IndexedDB para no perder nada al recargar.
 const D={},ARCH={};let R=null,CAN=null; // R análisis de ritmo, CAN audio de la canción
 const base=()=>new Promise((r,j)=>{const q=indexedDB.open('armador-recaps',1);q.onupgradeneeded=()=>{q.result.createObjectStore('piezas');q.result.createObjectStore('otros')};q.onerror=()=>j(q.error);q.onsuccess=()=>r(q.result)});
+// en iPhone, que la música suene aunque el botón de silencio esté puesto
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 let bd=null;const db=async(st,m,fn)=>{bd??=base();const b=await bd;return new Promise((r,j)=>{const t=b.transaction(st,m),x=fn(t.objectStore(st));t.oncomplete=()=>r(x?.result);t.onerror=t.onabort=()=>j(t.error)})};
 const aviso=(t,ms)=>{$('aviso').textContent=t||'';$('aviso').hidden=!t;clearTimeout(aviso.t);if(ms)aviso.t=setTimeout(()=>aviso(),ms)};
 const plural=(n,a,b)=>`${n} ${n==1?a:b}`;
@@ -69,10 +71,22 @@ function panel(){const id=L[cur];$('pn').hidden=!id;if(!id)return;const p=P(id);
 function strip(){L=lista();cur=Math.min(cur,Math.max(0,L.length-1));const tr=$('tr');tr.innerHTML='<div id="ph"></div><div id="bt"></div>';L.forEach((id,i)=>{const p=P(id),e=document.createElement('div');e.className='c'+(i==cur?' sel':'');e.style.width=p.dur*Z+'px';e.style.backgroundImage=`url("${p.th}")`;e.innerHTML=`<s>${p.dur.toFixed(1)}</s><div>${p.title||p.kicker?'<em>T</em>':''}${p.video&&p.vol?'<em class="v">Sonido</em>':''}</div><u title="Arrastrá para cambiar la duración"></u>`;e.onpointerdown=ev=>drag(ev,i,e);tr.append(e)});count();pulsos();ritmoTxt();$('ph').style.left=T*Z+'px'}
 const marcar=()=>document.querySelectorAll('.c').forEach((e,j)=>e.classList.toggle('sel',j==cur));
 function sel(i){cur=i;T=start(i);marcar();const e=document.querySelectorAll('.c')[i],w=$('tl');if(e&&(e.offsetLeft<w.scrollLeft||e.offsetLeft+e.offsetWidth>w.scrollLeft+w.clientWidth))w.scrollLeft=e.offsetLeft-60;show(true);panel()}
-function drag(ev,i,e){const edge=ev.target.tagName=='U';stop();if(ev.pointerType=='touch'&&!edge){e.onclick=()=>sel(i);return}ev.preventDefault();const x0=ev.clientX,id=L[i],p=P(id);let to=null;sel(i);
-  const mv=m=>{const dx=m.clientX-x0;if(edge){const mx=Math.min(15,tope(p));let d=Math.round(Math.min(mx,Math.max(.3,p.dur+dx/Z))*10)/10;const a0=start(i),nb=beats().reduce((m,b)=>Math.abs(b-a0-d)<Math.abs(m-a0-d)?b:m,1e9)-a0;if(Math.abs(nb-d)<.12&&nb>=.3&&nb<=mx)d=+nb.toFixed(3);set(id,{dur:d});e.style.width=d*Z+'px';e.querySelector('s').textContent=d.toFixed(1);panel();count()}
-    else if(Math.abs(dx)>6){e.style.opacity=.5;const cs=[...document.querySelectorAll('.c')];cs.forEach(c=>c.classList.remove('drop'));to=cs.findIndex(c=>{const r=c.getBoundingClientRect();return m.clientX<r.left+r.width/2});if(to<0)to=cs.length;cs[to]?.classList.add('drop')}};
-  const up=()=>{for(const[n,f]of[['pointermove',mv],['pointerup',up],['pointercancel',up]])removeEventListener(n,f);if(!edge&&to!=null)move(i,to>i?to-1:to);else if(edge)strip()};addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+// Mouse: arrastrar mueve, el borde derecho cambia la duración. Dedo: deslizar recorre la línea, mantener apretado levanta el clip, el borde cambia la duración.
+let tomado=false;
+function drag(ev,i,e){if(tomado||ev.button>0)return;const edge=ev.target.tagName=='U',dedo=ev.pointerType!='mouse',w=$('tl'),id=L[i],pid=ev.pointerId;let x=ev.clientX,y=ev.clientY,to=null,x0=0,p,vivo=false,espera=0,raf=0,movio=false;const px=x,py=y;stop();
+  const arrancar=()=>{vivo=tomado=true;sel(i);p=P(id);x0=x+w.scrollLeft;if(dedo&&!edge){e.classList.add('alza');navigator.vibrate?.(12)}raf=requestAnimationFrame(correrse)};
+  const aplicarMov=()=>{const dx=x+w.scrollLeft-x0;if(Math.abs(dx)>6)movio=true;if(!movio)return;
+    if(edge){const mx=Math.min(15,tope(p));let d=Math.round(Math.min(mx,Math.max(.3,p.dur+dx/Z))*10)/10;const a0=start(i),nb=beats().reduce((m,b)=>Math.abs(b-a0-d)<Math.abs(m-a0-d)?b:m,1e9)-a0;if(Math.abs(nb-d)<.12&&nb>=.3&&nb<=mx)d=+nb.toFixed(3);if(d==P(id).dur)return;set(id,{dur:d});e.style.width=d*Z+'px';e.querySelector('s').textContent=d.toFixed(1);panel();count();show()}
+    else{e.style.transform=`translateX(${dx}px)`;e.classList.add('lleva');const cs=[...document.querySelectorAll('.c')];cs.forEach(c=>c.classList.remove('drop','fin'));to=cs.findIndex((c,j)=>{if(j==i)return false;const r=c.getBoundingClientRect();return x<r.left+r.width/2});if(to<0)to=cs.length;if(to!=i&&to!=i+1)cs[to]?cs[to].classList.add('drop'):cs.at(-1).classList.add('fin')}};
+  // cerca de los bordes de la pantalla la línea avanza sola
+  const correrse=()=>{if(!vivo)return;const r=w.getBoundingClientRect(),m=44,v=x>r.right-m?Math.min(1,(x-r.right+m)/m):x<r.left+m?-Math.min(1,(r.left+m-x)/m):0;if(v&&movio){const s=w.scrollLeft;w.scrollLeft+=v*11;if(w.scrollLeft!=s)aplicarMov()}raf=requestAnimationFrame(correrse)};
+  const mv=m=>{if(m.pointerId!=pid)return;x=m.clientX;y=m.clientY;if(!vivo){if(Math.hypot(x-px,y-py)>9)fuera();return}aplicarMov()};
+  const fuera=()=>{clearTimeout(espera);cancelAnimationFrame(raf);for(const[n,f]of[['pointermove',mv],['pointerup',up],['pointercancel',ca]])removeEventListener(n,f);vivo=tomado=false;e.classList.remove('alza','lleva');e.style.transform='';document.querySelectorAll('.c').forEach(c=>c.classList.remove('drop','fin'))};
+  const up=m=>{if(m.pointerId!=pid)return;const era=vivo;fuera();if(!era)return sel(i);if(!movio)return;if(edge)strip();else if(to!=null&&to!=i&&to!=i+1)move(i,to>i?to-1:to)};
+  const ca=m=>{if(m.pointerId!=pid)return;const era=vivo;fuera();if(era)strip()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',ca);
+  if(!dedo||edge){if(!dedo)ev.preventDefault();arrancar()}else espera=setTimeout(arrancar,320)}
+$('tl').addEventListener('touchmove',e=>{if(tomado&&e.cancelable)e.preventDefault()},{passive:false});$('tl').addEventListener('contextmenu',e=>e.preventDefault());
 function move(a,b){b=Math.max(0,Math.min(L.length-1,b));const id=L[a],o=[...L];o.splice(b,0,...o.splice(a,1));
   // lo que está fuera del video conserva su lugar en la galería
   let k=0;E.orden=E.orden.map(x=>L.includes(x)?o[k++]:x);save();cur=b;strip();sel(L.indexOf(id));document.querySelectorAll('.c')[cur].scrollIntoView({inline:'nearest',block:'nearest'})}
@@ -90,14 +104,14 @@ function pulsos(){const el=$('bt');if(!el)return;const b=beats(),mx=total();let 
 const ritmoTxt=()=>{$('lb').hidden=!L.some(i=>P(i).video&&P(i).vol);$('er').textContent=E.musica&&R&&L.length>1?`${enRitmo()} de ${L.length-1} cortes en ritmo`:''};
 function barra(){const m=E.musica,ok=m&&CAN;$('mc').hidden=!ok;$('ac').textContent=$('mf').textContent=ok?'Cambiar canción':'Elegir canción';if(!ok){$('mm').textContent=m?`Volvé a elegir ${m.name} para escucharla.`:'Podés usar un archivo MP3, M4A o WAV.';return}$('mm').textContent=m.name;$('mo').max=Math.max(0,Math.floor(m.len-5));$('mo').value=m.off;$('oo').textContent=tm(m.off);$('bp').value=m.bpm;$('mb').value=E.baja??25;$('ob').textContent=(E.baja??25)+' %';$('un').hidden=!E.antes;ritmoTxt()}
 async function cargarCancion(file,nueva){$('mm').textContent='Buscando el ritmo…';const pr=$('pr');stop();if(nueva&&!cargando){pr.hidden=false;pr.textContent=`Buscando el ritmo de ${file.name}…`}
-  try{const buf=await new OfflineAudioContext(2,1,48000).decodeAudioData(await file.arrayBuffer());R=await ritmo(buf);CAN=buf;if(nueva||!E.musica){E.musica={name:file.name,len:buf.duration,off:0,bpm:R.bpm,beats:seguir(R,R.bpm)};delete E.antes;save()}barra();pulsos();
+  try{const buf=await decodificarCancion(file);let an=null;try{an=await ritmo(buf);if(!(an.bpm>0))an=null}catch(e){console.warn('ritmo',e)}R=an;CAN=buf;if(nueva||!E.musica){E.musica={name:file.name,len:buf.duration,off:0,bpm:R?R.bpm:100,beats:R?seguir(R,R.bpm):[]};delete E.antes;save()}barra();pulsos();
     if(nueva){if(!cargando)pr.textContent=`Canción: ${file.name}`;await db('otros','readwrite',s=>s.put(file,'cancion')).catch(()=>aviso('No pude guardar la canción en este navegador. Si recargás la página, vas a tener que elegirla de nuevo.',9000))}return true}
-  catch(e){console.error(e);barra();aviso('No pude leer esa canción. Probá con un MP3, M4A o WAV.',9000);if(!cargando)pr.hidden=true;return false}}
+  catch(e){console.error(e);barra();aviso(`No pude leer ${file.name}${e.message?': '+e.message:''}. Probá con otro archivo, mejor si es MP3.`,15000);if(!cargando)pr.hidden=true;return false}}
 $('mf').onclick=$('ac').onclick=()=>$('fl').click();$('fl').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)cargarCancion(f,true)};
 $('mx').onclick=()=>{stop();R=CAN=null;delete E.musica;delete E.antes;save();db('otros','readwrite',s=>s.delete('cancion')).catch(()=>{});barra();pulsos();ritmoTxt();$('pr').hidden=true};
 $('mb').oninput=e=>{stop();E.baja=+e.target.value;$('ob').textContent=E.baja+' %';save()};
 const aplicar=(d,msg)=>{if(!d)return aviso(msg,8000);if(L.some((id,i)=>Math.abs(P(id).dur-d[i])>.01))E.antes=E.antes||Object.fromEntries(L.map(i=>[i,P(i).dur]));L.forEach((id,i)=>E.piezas[id]={...E.piezas[id],dur:d[i]});save();strip();sel(cur);barra()};
-$('in').onclick=()=>{stop();aplicar(segunCancion(),'No queda canción suficiente desde ese punto. Elegí un arranque anterior.')};
+$('in').onclick=()=>{stop();if(!R||beats().length<4)return aviso('No encontré un ritmo marcado en este audio. Podés usarlo igual, y ajustar las duraciones a mano.',9000);aplicar(segunCancion(),'No queda canción suficiente desde ese punto. Elegí un arranque anterior.')};
 $('aj').onclick=()=>{stop();aplicar(sincronizar(),'No queda canción suficiente para todo el video desde ese punto.')};
 $('un').onclick=()=>{stop();for(const i in E.antes)E.piezas[i]={...E.piezas[i],dur:E.antes[i]};delete E.antes;save();strip();sel(cur);barra()};
 const arr=o=>{stop();E.musica.off=+Math.max(0,o).toFixed(2);save();barra();pulsos();sel(0)};$('de0').onclick=()=>arr(0);$('de1').onclick=()=>{const o=finAudio()-total();arr(E.musica.beats.reduce((m,b)=>Math.abs(b-o)<Math.abs(m-o)?b:m,0))};
